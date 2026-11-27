@@ -173,7 +173,8 @@ export async function manualPdf(car: CarModel, result: GenerateResult, opts: Man
     text(p, 'Before you cut', M, y, 22, B);
     y -= 30;
     const bullets = [
-      `Cut ${opts.fitName} on a scrap first. The tab must push into the slot by hand: loose, raise the kerf; tight, lower it.`,
+      `Cut ${opts.fitName} on a scrap first. The tab and the wheel must press on by hand and the axle turn freely in the bearing: loose, raise the kerf; tight, lower it.`,
+      'Bend the curved panels slowly along their flex cuts before you fit them; plywood bends best.',
       `Layers: red = cut, blue = engrave${opts.labels ? ' (the part codes are engraved on the waste next to each part)' : ''}. Engrave first, cut last.`,
       'Keep the parts of each sheet together and check the code before you take a part out.',
       'You need: wood glue, fine sandpaper. No glue on the axles and wheels: they must turn.',
@@ -247,7 +248,7 @@ export async function manualPdf(car: CarModel, result: GenerateResult, opts: Man
 
     // badge and the numbered lines
     let y = btop - bh - 14 - ph - 18;
-    const glue = gl.some((g) => g.glued && !g.rep.fit && si > 0);
+    const glue = gl.some((g) => (g.glued || g.rep.tags.how === 'glue') && !g.rep.fit && si > 0);
     p.drawRectangle({ x: M, y: y - 34, width: 120, height: 34, color: C.card, borderColor: C.dark, borderWidth: 1, opacity: 1 });
     text(p, glue ? 'GLUE' : 'PRESS FIT', M + 60 - B.widthOfTextAtSize(glue ? 'GLUE' : 'PRESS FIT', 12) / 2, y - 22, 12, B);
     const lines = gl.map((g) => stepLine(g, nameOf, si === 0));
@@ -281,7 +282,11 @@ function stepLine(g: StepGroup, nameOf: Map<string, string>, first: boolean) {
     if (/rim/i.test(g.name)) return `Press a ${own0} on against each tyre back (x${g.qty}), inside its tyre ring, engraved side out.`;
     return `Press a ${own0} onto each axle end (x${g.qty}). Spin the wheels: the axle turns with them.`;
   }
-  if (g.rep.fit === 'peg') return `Push the ${own0} into its square hole.`;
+  if (g.rep.fit === 'peg') return `Push the ${own0} into its square hole${g.qty > 1 ? ` (x${g.qty})` : ''}.`;
+  if (g.rep.tags.how === 'glue') {
+    const onto = g.rep.tags.onto as string | undefined;
+    return onto ? `Glue the ${own0} onto the ${nameOf.get(onto) || ''} ${onto}, over its engraved outline.` : `Glue the ${own0} on, over its engraved outline.`;
+  }
   if (g.rep.tags.how === 'frame' && /bridge/i.test(g.name)) return `Push the side tabs of the ${own0} into the slots of two Axle bearers, then turn the Floor over and push all three into its slots (x${g.qty}).`;
   if (g.rep.tags.how === 'frame') return `Each pair of ${own0} goes onto a bridge (x${g.qty}).`;
   const pair = g.joins.has(g.code);

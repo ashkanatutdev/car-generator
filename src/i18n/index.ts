@@ -73,7 +73,16 @@ export const paintName = (key: string, fallback: string, d: Dict = current) => d
 
 /** a part name as the cars write it (English) in the given language */
 export function partName(name: string, d: Dict = current) {
-  return d.parts[name] ?? en.parts[name] ?? name;
+  if (d === en) return name;
+  const own = d.parts[name];
+  if (own) return own;
+  // "Left front fender": the base part in the language's pattern for a left or right part
+  const m = /^(Left|Right) (.+)$/.exec(name);
+  if (m) {
+    const b = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+    return fill(m[1] === 'Left' ? d.side.left : d.side.right, { p: d.parts[b] ?? b });
+  }
+  return name;
 }
 
 export const materialName = (id: string, d: Dict = current) => (d.materials as Record<string, string>)[id] ?? id;

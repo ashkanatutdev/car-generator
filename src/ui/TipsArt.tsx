@@ -70,21 +70,24 @@ const thickness = () => (
 
 // ---------- 3: the same model in plywood and painted, with the switch ----------
 function Facade({ painted }: { painted: boolean }) {
+  // a small car from the side: body, cabin with its windows, wheels with hubcaps, bumpers
   const c = painted
-    ? { wall: '#cdae80', trim: '#a9875c', roof: '#a65c3e', tower: '#cdae80', clock: '#ece7dc', gold: '#c9a44e', base: '#bab1a1', window: '#55606a', door: '#6f5a3f' }
-    : { wall: '#e8d2ae', trim: '#c9a678', roof: '#d9bd8e', tower: '#e8d2ae', clock: '#f1e4c8', gold: '#c9a678', base: '#d9c29a', window: '#c9a678', door: '#c9a678' };
+    ? { body: '#b5272f', roof: '#f1efe8', window: '#55606a', tyre: '#2b2a29', hub: '#d9dcdf', trim: '#d9dcdf', base: '#bab1a1' }
+    : { body: '#e8d2ae', roof: '#e8d2ae', window: '#c9a678', tyre: '#d9bd8e', hub: '#f1e4c8', trim: '#c9a678', base: '#d9c29a' };
   return (
     <g>
-      <rect x="150" y="196" width="180" height="10" fill={c.base} />
-      <rect x="160" y="120" width="160" height="76" fill={c.wall} />
-      <rect x="154" y="110" width="172" height="12" fill={c.trim} />
-      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <rect key={i} x={154 + i * 15.8} y="102" width="8" height="9" fill={c.trim} />)}
-      {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${176 + i * 28} 160V148A6 6 0 0 1 ${188 + i * 28} 148V160Z`} fill={c.window} />)}
-      <path d="M232 196V180A8 8 0 0 1 248 180V196Z" fill={c.door} />
-      <rect x="262" y="40" width="30" height="72" fill={c.tower} />
-      <rect x="256" y="32" width="42" height="10" fill={c.trim} />
-      <circle cx="277" cy="72" r="8" fill={c.clock} stroke={c.gold} strokeWidth="2.5" />
-      <path d="M266 32L277 16L288 32Z" fill={c.roof} />
+      <rect x="140" y="204" width="200" height="6" rx="3" fill={c.base} />
+      <path d="M160 186V150Q160 140 172 138L212 132L232 104Q236 98 246 98H290Q300 98 304 106L318 132L326 134Q336 138 336 150V186Z" fill={c.body} />
+      <path d="M230 106Q236 98 246 98H290Q300 98 304 106L306 110H228Z" fill={c.roof} />
+      <path d="M238 112H264V132H226ZM270 112H300L312 132H270Z" fill={c.window} />
+      <rect x="152" y="178" width="18" height="6" rx="2" fill={c.trim} />
+      <rect x="326" y="178" width="18" height="6" rx="2" fill={c.trim} />
+      {[196, 300].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="186" r="20" fill={c.tyre} />
+          <circle cx={x} cy="186" r="10" fill={c.hub} />
+        </g>
+      ))}
     </g>
   );
 }
@@ -117,12 +120,12 @@ const steps = (l: TipLabels) => (
           <span className="tip4-count"><em className="tip4-s1">1 / 3</em><em className="tip4-s2">2 / 3</em><em className="tip4-s3">3 / 3</em></span>
         </div>
         <div className="tip4-lists">
-          <ul className="step-parts tip4-s1"><li><b>P0</b><span>{l.ground}</span></li></ul>
+          <ul className="step-parts tip4-s1"><li><b>F1</b><span>{l.ground}</span></li></ul>
           <ul className="step-parts tip4-s2">
             <li><b className="tip4-hot-code">B1</b><span>{l.wall}</span><span className="step-qty">×2</span></li>
             <li><b>B2</b><span>{l.wall}</span><span className="step-qty">×2</span></li>
           </ul>
-          <ul className="step-parts tip4-s3"><li><b>R1</b><span>{l.roof}</span></li></ul>
+          <ul className="step-parts tip4-s3"><li><b>K4</b><span>{l.roof}</span></li></ul>
         </div>
       </div>
     </foreignObject>
@@ -137,14 +140,14 @@ const steps = (l: TipLabels) => (
         <path className="tip-wood-top" d="M316 120L360 136L360 72Z" />
         <path className="tip-wood-side" d="M360 136L404 120L360 72Z" />
       </g>
-      <g className="tip4-s1 tip4-tags"><path d="M288 228L330 214" /><circle cx="330" cy="214" r="2.5" /><g transform="translate(266 228)"><rect x="-18" y="-11" width="36" height="22" rx="4" /><text textAnchor="middle" dy="4">P0</text></g></g>
+      <g className="tip4-s1 tip4-tags"><path d="M288 228L330 214" /><circle cx="330" cy="214" r="2.5" /><g transform="translate(266 228)"><rect x="-18" y="-11" width="36" height="22" rx="4" /><text textAnchor="middle" dy="4">F1</text></g></g>
       <g className="tip4-s2 tip4-tags">
         <g className="tip4-hot-line"><path d="M284 150L338 164" /><circle cx="338" cy="164" r="2.5" /></g>
         <g className="tip4-hot-tag" transform="translate(262 150)"><rect x="-18" y="-11" width="36" height="22" rx="4" /><text textAnchor="middle" dy="4">B1</text></g>
         <path d="M436 150L382 164" /><circle cx="382" cy="164" r="2.5" />
         <g transform="translate(458 150)"><rect x="-18" y="-11" width="36" height="22" rx="4" /><text textAnchor="middle" dy="4">B2</text></g>
       </g>
-      <g className="tip4-s3 tip4-tags"><path d="M436 92L372 104" /><circle cx="372" cy="104" r="2.5" /><g transform="translate(458 92)"><rect x="-18" y="-11" width="36" height="22" rx="4" /><text textAnchor="middle" dy="4">R1</text></g></g>
+      <g className="tip4-s3 tip4-tags"><path d="M436 92L372 104" /><circle cx="372" cy="104" r="2.5" /><g transform="translate(458 92)"><rect x="-18" y="-11" width="36" height="22" rx="4" /><text textAnchor="middle" dy="4">K4</text></g></g>
       <path className="tip4-cursor" d="M0 0L0 16L4.5 12L8 19L11 17.5L7.5 11L13 11Z" />
     </g>
   </>
@@ -157,7 +160,7 @@ const process = (l: TipLabels) => (
       {[[150, 52], [246, 52], [150, 134], [246, 134]].map(([x, y], i) => (
         <g key={i} transform={`translate(${x} ${y})`}>
           <rect className={i === 1 ? 'tip-card tip-card-pick' : 'tip-card'} width="84" height="72" rx="6" />
-          <path d={['M28 64L38 22H46L56 64Z', 'M34 64V26H50V64ZM32 26L42 12L52 26Z', 'M20 64V40H64V64ZM18 40L42 26L66 40Z', 'M22 64L30 46H54L62 64ZM34 46L38 32H46L50 46Z'][i]} className="tip-mono" />
+          <path d={['M12 52V42Q12 36 20 35L32 33L40 22H56L64 33L72 36V52ZM24 52A6 6 0 0 0 36 52ZM52 52A6 6 0 0 0 64 52Z', 'M14 52V30Q14 24 22 24H64Q70 24 70 32V52ZM24 52A6 6 0 0 0 36 52ZM50 52A6 6 0 0 0 62 52Z', 'M10 52V42L28 38L38 30H54L66 38L74 40V52ZM20 52A6 6 0 0 0 32 52ZM54 52A6 6 0 0 0 66 52Z', 'M16 52V40Q16 26 30 24H50Q66 26 68 40V52ZM24 52A6 6 0 0 0 36 52ZM48 52A6 6 0 0 0 60 52Z'][i]} className="tip-mono" />
         </g>
       ))}
       <path className="tip-cursor" d="M0 0L0 16L4.5 12L8 19L11 17.5L7.5 11L13 11Z" />
@@ -179,7 +182,7 @@ const process = (l: TipLabels) => (
       <path className="tip-wood-top" d="M150 196L240 166L330 196L240 226Z" />
       <g className="tip-piece tip-piece-1"><path className="tip-wood" d="M196 186V120L240 106V172Z" /><path className="tip-wood-side" d="M240 106L284 120V186L240 172Z" /></g>
       <g className="tip-piece tip-piece-2"><path className="tip-wood-top" d="M190 120L240 102L290 120L240 138Z" /></g>
-      <g className="tip-piece tip-piece-3"><path className="tip-wood" d="M222 112L240 60L258 112Z" /></g>
+      <g className="tip-piece tip-piece-3"><circle className="tip-wood" cx="240" cy="84" r="20" /><circle className="tip-wood-side" cx="240" cy="84" r="8" /></g>
       <g className="tip-done" transform="translate(320 92)"><circle r="14" /><path d="M-6 0L-2 4L6 -4" /></g>
     </g>
     <g className="tip-steps" transform="translate(240 248)">

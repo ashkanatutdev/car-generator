@@ -11,7 +11,8 @@
     "check": "tsx tools/check.ts",
     "check:cuts": "tsx tools/cuts.ts",
     "check:holes": "tsx tools/holes.ts",
-    "zip": "npm run build && cd dist && rm -f ../car-generator.zip && zip -r -X ../car-generator.zip . -x '*.DS_Store'"
+    "zip": "npm run build && cd dist && rm -f ../car-generator.zip && zip -r -X ../car-generator.zip . -x '*.DS_Store'",
+    "thumbs": "tsx tools/thumbs.ts"
   },
   "dependencies": {
     "clipper-lib": "6.4.2",

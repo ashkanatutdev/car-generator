@@ -288,6 +288,7 @@ export default function App() {
           <div className="gen-rail-scroll">
             <div className="gen-params-content">
               <PropCard title={mName}>
+                <p className="field-note car-style">{carText(m.id).style(m.style)}</p>
                 <Row label={sizeLabel} htmlFor="f-size">
                   <NumberField id="f-size" value={cfg.size} min={range.lo} max={Math.max(range.lo, range.hi)} step={1} units={units}
                     invalid={sizeInvalid} onChange={(v) => set('size', v)} />

@@ -55,7 +55,7 @@ html, body, #root { height: 100%; }
 .gen-canvas { container-type: inline-size; }
 @container (max-width: 470px) { .gen-canvas-top .gen-tips-label { display: none; } }
 
-/* monument facades fill their card edge to edge, like a photo in the template */
+/* car scenes fill their card edge to edge, like a photo in the template */
 .thumb .thumb-card:has(> .thumb-scene) { padding: 0; overflow: hidden; }
 .thumb-card > .thumb-scene { display: block; border-radius: calc(var(--radius-large) - 1px); }
 

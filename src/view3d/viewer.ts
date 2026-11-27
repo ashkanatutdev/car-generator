@@ -335,6 +335,8 @@ export class Viewer {
       mesh.userData.code = p.code;
       mesh.userData.name = p.name;
       mesh.userData.spin = p.spin;
+      // parts that go in under the floor are lifted down for the manual's pictures
+      mesh.userData.below = p.tags.how === 'frame';
       const lines = [...p.engrave, ...(p.slits || [])];
       if (lines.length) {
         const pts: number[] = [];
@@ -412,7 +414,7 @@ export class Viewer {
       for (const c of m.children) (c as THREE.LineSegments).material = M.line;
       // manual pictures: the parts of this step hover above their place
       m.matrix.copy(m.userData.base);
-      if (hi && this.explode) m.matrix.premultiply(new THREE.Matrix4().makeTranslation(0, 0, this.explode));
+      if (hi && this.explode) m.matrix.premultiply(new THREE.Matrix4().makeTranslation(0, 0, m.userData.below ? -this.explode : this.explode));
     }
   }
 

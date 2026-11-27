@@ -247,7 +247,10 @@ export class Body {
     const loopShape = solid([loop]);
     this.outline = loopShape;
     const clear = offsetShapes(loopShape, -(t + 2.2));
-    this.windows = o.windows?.length ? intersectShapes(solid(o.windows), clear) : [];
+    let wins = o.windows?.length ? intersectShapes(solid(o.windows), clear) : [];
+    // pillars between windows keep at least 2 mm of wood beside the reveals of the outer sides
+    for (let i = 0; i < 30 && wins.length > 1 && offsetShapes(wins, 1.3 + 1.0).length < wins.length; i++) wins = offsetShapes(wins, -0.2);
+    this.windows = wins;
     let openings: Shape[] = this.windows;
     for (const a of o.axles) openings = unionShapes(openings, a.open ? S(circle(a.s, a.r, hole, 40)) : this.arch(a, 0));
     this.openings = openings;
@@ -331,7 +334,7 @@ export class Body {
     this.outerShape = shape;
     const mk = (side: 1 | -1) => {
       const fr = side > 0 ? frame([L / 2, W / 2, 0], [-1, 0, 0], [0, 0, 1]) : frame([-L / 2, -W / 2, 0], [1, 0, 0], [0, 0, 1]);
-      const p = this.kit.part({ code: side > 0 ? 'B3' : 'B4', name: side > 0 ? 'Left body side' : 'Right body side', step: 8, frame: fr, tags: { paint } });
+      const p = this.kit.part({ code: side > 0 ? 'B3' : 'B4', name: side > 0 ? 'Left body side' : 'Right body side', step: 8, frame: fr, tags: { paint, how: 'glue', onto: side > 0 ? 'B1' : 'B2' } });
       for (const sh of shape) { p.add(this.mirror(side, sh.outer)); for (const h of sh.holes) p.sub(this.mirror(side, h)); }
       const base = side > 0 ? this.left : this.right;
       for (const sh of shape) base.engrave(this.mirror(side, [...sh.outer, sh.outer[0]]));
@@ -354,7 +357,7 @@ export class Body {
     shape = shape.filter((q) => shapesArea([q]) > 20);
     return ([1, -1] as const).map((side) => {
       const fr = side > 0 ? frame([L / 2, W / 2, 0], [-1, 0, 0], [0, 0, 1]) : frame([-L / 2, -W / 2, 0], [1, 0, 0], [0, 0, 1]);
-      const p = this.kit.part({ code: side > 0 ? 'B11' : 'B12', name: side > 0 ? 'Left upper side' : 'Right upper side', step: 8, frame: fr, tags: { paint } });
+      const p = this.kit.part({ code: side > 0 ? 'B11' : 'B12', name: side > 0 ? 'Left upper side' : 'Right upper side', step: 8, frame: fr, tags: { paint, how: 'glue', onto: side > 0 ? 'B1' : 'B2' } });
       for (const sh of shape) { p.add(this.mirror(side, sh.outer)); for (const h of sh.holes) p.sub(this.mirror(side, h)); }
       const base = side > 0 ? this.left : this.right;
       for (const sh of shape) base.engrave(this.mirror(side, [...sh.outer, sh.outer[0]]));
@@ -375,7 +378,7 @@ export class Body {
     for (const side of [1, -1] as const) {
       const y0 = W / 2 + layer * t;
       const fr = side > 0 ? frame([L / 2, y0, 0], [-1, 0, 0], [0, 0, 1]) : frame([-L / 2, -y0, 0], [1, 0, 0], [0, 0, 1]);
-      const p = this.kit.part({ code: side > 0 ? code : code.replace(/(\d+)$/, (m) => String(+m + 1)), name: (side > 0 ? 'Left ' : 'Right ') + name.toLowerCase(), step, frame: fr, tags: { paint } });
+      const p = this.kit.part({ code: side > 0 ? code : code.replace(/(\d+)$/, (m) => String(+m + 1)), name: (side > 0 ? 'Left ' : 'Right ') + name.toLowerCase(), step, frame: fr, tags: { paint, how: 'glue', onto: layer === 1 ? (side > 0 ? 'B3' : 'B4') : undefined } });
       for (const s of sh) { p.add(this.mirror(side, s.outer)); for (const h of s.holes) p.sub(this.mirror(side, h)); }
       const base = layer === 1 ? (side > 0 ? this.outerL : this.outerR) : null;
       if (base) for (const s of sh) base.engrave(this.mirror(side, [...s.outer, s.outer[0]]));

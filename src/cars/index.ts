@@ -10,4 +10,4 @@ import { racer } from './racer';
 import { tourer } from './tourer';
 import type { CarModel } from '../types';
 
-export const CARS: CarModel[] = [tourer, bug, mini, piccola, muscle, camper, cab, trail, pickup, racer];
+export const CARS: CarModel[] = [tourer, bug, mini, piccola, camper, muscle, racer, trail, cab, pickup];

@@ -1,5 +1,6 @@
 /*
- * Sheet materials. `kerf` is a typical starting value for a diode/CO2 desktop laser; the fit test
+ * Sheet materials: plywood and MDF only, the curved panels bend on their flex cuts (acrylic would crack).
+ * `kerf` is a typical starting value for a diode/CO2 desktop laser; the fit test
  * fine-tunes it. Finish values only drive the 3D preview and the swatches, never the cut files.
  *   kind  wood | mdf | acrylic
  *   face  surface colour, edge  colour of the laser-cut edge, line  colour of engraved lines
@@ -37,21 +38,6 @@ export const MATERIALS: Material[] = [
       { id: 'white', label: 'White', kind: 'mdf', face: '#efede7', edge: '#9c8a6d', line: '#8a8378' },
       { id: 'grey', label: 'Grey', kind: 'mdf', face: '#8d8f91', edge: '#5b5650', line: '#4a4b4d' },
       { id: 'black', label: 'Black', kind: 'mdf', face: '#2c2b29', edge: '#1d1c1b', line: '#6a6762' },
-    ],
-  },
-  {
-    id: 'acrylic', label: 'Acrylic', kerf: 0.08,
-    finishes: [
-      { id: 'clear', label: 'Clear', kind: 'acrylic', face: '#ffffff', transmission: 0.96, roughness: 0.04, line: '#f4f6f8' },
-      { id: 'frosted', label: 'Frosted', kind: 'acrylic', face: '#f5f7f8', transmission: 0.75, roughness: 0.5, line: '#ffffff' },
-      { id: 'white', label: 'White', kind: 'acrylic', face: '#f3f3f1', roughness: 0.12, line: '#d6d6d4' },
-      { id: 'black', label: 'Black', kind: 'acrylic', face: '#141414', roughness: 0.08, line: '#c8c8c8' },
-      { id: 'red', label: 'Red', kind: 'acrylic', face: '#d4222b', transmission: 0.55, roughness: 0.06, line: '#ffd6d6' },
-      { id: 'blue', label: 'Blue', kind: 'acrylic', face: '#1f5fbf', transmission: 0.55, roughness: 0.06, line: '#d8e6ff' },
-      { id: 'green', label: 'Green', kind: 'acrylic', face: '#1f9a55', transmission: 0.55, roughness: 0.06, line: '#d6f5e2' },
-      { id: 'yellow', label: 'Yellow', kind: 'acrylic', face: '#f2c230', transmission: 0.5, roughness: 0.06, line: '#fff4cf' },
-      { id: 'gold', label: 'Gold mirror', kind: 'acrylic', face: '#d9b04c', metal: true, roughness: 0.12, line: '#fff2c4' },
-      { id: 'silver', label: 'Silver mirror', kind: 'acrylic', face: '#d8dbde', metal: true, roughness: 0.08, line: '#ffffff' },
     ],
   },
 ];
