@@ -64,8 +64,10 @@ export interface AxleDef {
   /** the wheels stand clear of the body (open-wheel racer): the axle turns in the sides */
   open?: boolean;
   spacers?: number;
-  /** which spacer place (1, 2 ...) holds a fixed upright instead (open wheels with wishbones) */
+  /** which spacer place (0, 1 ...) holds a fixed upright instead (open wheels with wishbones) */
   upright?: number;
+  /** radius of the hub spacers */
+  hub?: number;
   /** hubcap radius as a share of the wheel radius (0: none) */
   cap?: number;
 }
@@ -421,6 +423,9 @@ export class Body {
     const fr = frame([L / 2, Wi / 2, zf], [-1, 0, 0], [0, -1, 0]);
     this.floor = this.kit.part({ code: 'F1', name: 'Floor', step: 1, frame: fr, outline: rect(s0, 0, s1, Wi), tags: { paint: 'chassis' } });
   }
+
+  /** floor local point from s and world y */
+  floorAt(s: number, y: number): Pt { return [s, this.Wi / 2 - y]; }
 
   private floorTabs() {
     const t = this.t, zf = this.zf, len = this.fs1 - this.fs0, Wi = this.Wi;
@@ -803,7 +808,7 @@ export class Body {
         if (a.open) for (let k = 0; k < (a.spacers ?? 0); k++) if (!(a.upright && k === a.upright)) list.unshift(['H1', 'Hub spacer', 'spacer', W / 2 + t + RUN + k * t]);
         for (const [code, name, kind, y0] of list) {
           const fr = side > 0 ? frame([xa, y0, za], [-1, 0, 0], [0, 0, 1]) : frame([xa, -y0, za], [1, 0, 0], [0, 0, 1]);
-          const shp = art[kind];
+          const shp = kind === 'spacer' && a.hub ? { cut: [circle(0, 0, a.hub, 32)], holes: [rect(-sq / 2, -sq / 2, sq / 2, sq / 2)], lines: [] } : art[kind];
           const p = this.kit.part({ code, name, step: 11, frame: fr, outline: shp.cut[0], tags: { paint: kind === 'back' || kind === 'tyre' ? 'tyre' : kind === 'spacer' ? 'chassis' : 'trim', spin, fit: kind === 'tyre' ? undefined : 'wheel' } });
           for (const h of shp.holes) p.sub(h);
           for (const l of shp.lines) p.engrave(l);
