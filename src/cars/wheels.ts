@@ -14,7 +14,7 @@ export interface WheelLayer { cut: Poly[]; holes: Poly[]; lines: Poly[] }
 const ring = (r: number) => { const c = circle(0, 0, r, Math.max(24, Math.round(r * 6))); return [...c, c[0]]; };
 
 /** an opening between two spokes of constant width sw, from radius r0 to r1, between angles a0 and a1 */
-function pocket(r0: number, r1: number, a0: number, a1: number, sw: number): Poly | null {
+export function pocket(r0: number, r1: number, a0: number, a1: number, sw: number): Poly | null {
   const half = (rho: number) => Math.asin(Math.min(0.99, sw / 2 / rho));
   const o0 = a0 + half(r1), o1 = a1 - half(r1), i0 = a0 + half(r0), i1 = a1 - half(r0);
   if (o1 - o0 < 0.05 || (i1 - i0) * r0 < 1.2) return null;
@@ -26,7 +26,7 @@ function pocket(r0: number, r1: number, a0: number, a1: number, sw: number): Pol
   return pts;
 }
 
-export function wheelArt(style: WheelStyle, r: number, sq: number): { back: WheelLayer; face: WheelLayer } {
+export function wheelArt(style: WheelStyle, r: number, sq: number, capR = 0): { back: WheelLayer; face: WheelLayer; cap: WheelLayer; spacer: WheelLayer } {
   const grip = rect(-sq / 2, -sq / 2, sq / 2, sq / 2);
   const disc = circle(0, 0, r, Math.max(48, Math.round(r * 8)));
   const tyre = Math.max(2.2, r * 0.26);
@@ -34,6 +34,11 @@ export function wheelArt(style: WheelStyle, r: number, sq: number): { back: Whee
   const hub = sq * 0.71 + 2.4; // wood kept round the grip hole
   const plain = (): WheelLayer => ({ cut: [disc], holes: [grip], lines: [] });
   const face: WheelLayer = { cut: [disc], holes: [grip], lines: [ring(rim)] };
+  // hubcap: a disc over the middle of the rim, pressed on the axle's end
+  const rc = Math.max(hub + 1.2, r * capR);
+  const cap: WheelLayer = { cut: [circle(0, 0, rc, 48)], holes: [grip], lines: [ring(rc - 0.9), ring(rc * 0.45)] };
+  const spacer: WheelLayer = { cut: [circle(0, 0, Math.min(r * 0.45, sq + 4.5), 32)], holes: [grip], lines: [] };
+  const extra = { cap, spacer };
   const room = rim - 1.2 - hub; // radial room for openings
   const spokes = (n: number, sw: number, r0: number, r1: number, rot = 0) => {
     const out: Poly[] = [];
@@ -52,7 +57,7 @@ export function wheelArt(style: WheelStyle, r: number, sq: number): { back: Whee
         const holes = spokes(n, sw, hub + 0.6, rim - 1.2);
         face.holes.push(...holes);
         face.lines.push(ring(hub));
-        return { back: { cut: [disc], holes: [grip, ...holes], lines: [] }, face };
+        return { back: { cut: [disc], holes: [grip, ...holes], lines: [] }, face, ...extra };
       }
       break;
     }
@@ -88,5 +93,5 @@ export function wheelArt(style: WheelStyle, r: number, sq: number): { back: Whee
       face.lines.push(ring(rim * 0.68), ring(rim * 0.28));
       break;
   }
-  return { back: plain(), face };
+  return { back: plain(), face, ...extra };
 }

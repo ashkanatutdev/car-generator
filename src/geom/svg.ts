@@ -28,6 +28,7 @@ export function sheetLayers(sheet: SheetLayout, partsById: Map<number, PartIR>, 
       // font is Y up; sheet is Y down
       L.engrave.push(pathD(line.map(([x, y]): [number, number] => [x, 2 * pl.label![1] - y]), false));
     }
+    for (const sl of p.slits || []) L.holes.push(pathD(T(sl), false));
     for (const s of p.cut) {
       for (const h of s.holes) L.holes.push(pathD(T(h), true));
       L.outlines.push(pathD(T(s.outer), true));

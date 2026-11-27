@@ -14,10 +14,10 @@
  */
 import { add, sub, mul, dot, cross, toWorld, toLocal } from './vec';
 import { solid, offsetShapes, hull, bbox, shapesArea, clipLines } from './poly';
-import type { Frame, PartIR, Poly, Pt, Vec3 } from '../types';
+import type { Bend, Frame, PartIR, Poly, Pt, Vec3 } from '../types';
 
 export interface PartOpts { code: string; name?: string; step?: number; frame: Frame; outline?: Poly; tags?: Record<string, unknown> }
-interface Joint { owner: Part; target: Part; rect: Poly }
+interface Joint { owner: Part; target: Part; rect: Poly; slot?: Poly }
 
 export class Part {
   kit: Kit;
@@ -28,6 +28,9 @@ export class Part {
   adds: Poly[];
   subs: Poly[];
   engr: Poly[];
+  /** open cut lines (flex cuts) */
+  slits: Poly[];
+  bend?: Bend;
   tags: Record<string, unknown>;
   constructor(kit: Kit, o: PartOpts) {
     this.kit = kit;
@@ -38,6 +41,7 @@ export class Part {
     this.adds = o.outline ? [o.outline] : [];
     this.subs = [];
     this.engr = [];
+    this.slits = [];
     this.tags = o.tags || {};
   }
   add(p: Poly) { this.adds.push(p); return this; }
@@ -76,6 +80,15 @@ export class Kit {
   // A slot cut by hand (not through tabs()), e.g. a cross-shaped hole for a cross-lapped pair
   jointHole(part: Part, poly: Poly) {
     if (!this.noJoints) part.sub(poly);
+  }
+
+  /*
+   * A joint whose slot the caller works out itself (a tab of a bent panel): `slot` is the hole in
+   * the target's local coordinates. The owner's tab is drawn by the caller too.
+   */
+  slot(owner: Part, target: Part, slot: Poly) {
+    if (this.noJoints) return;
+    this.joints.push({ owner, target, rect: [], slot });
   }
 
   // Signed depth of a world point inside the slab of `target` (0 = near face, t = far face)
@@ -167,7 +180,7 @@ export class Kit {
   build({ minArea = 0.5 } = {}) {
     const slots = new Map<Part, Poly[]>();
     for (const j of this.joints) {
-      const fp = this.slotFootprint(j.owner, j.rect, j.target);
+      const fp = j.slot || this.slotFootprint(j.owner, j.rect, j.target);
       if (!fp) { this.warnings.push(`slot ${j.owner.code}->${j.target.code} missed`); continue; }
       if (!slots.has(j.target)) slots.set(j.target, []);
       slots.get(j.target)!.push(fp);
@@ -205,6 +218,8 @@ export class Kit {
         shapes,
         cut: cutShapes,
         engrave: clipLines(p.engr, shapes),
+        slits: p.slits.length ? clipLines(p.slits, shapes) : undefined,
+        bend: p.bend,
         box: bbox(shapes.map((s) => s.outer)),
         area: shapesArea(shapes),
         spin: p.tags.spin as PartIR['spin'],

@@ -18,6 +18,12 @@ export interface Plane { n: Vec3; d: number }
 
 export interface Box { x0: number; y0: number; x1: number; y1: number; w: number; h: number }
 
+/**
+ * A part bent along its local x (a flex-cut panel): local (x, y, z) maps to
+ * mid(x) + v * y + nrm(x) * (z - t / 2), mid and nrm interpolated along x by arc length acc.
+ */
+export interface Bend { mid: Vec3[]; nrm: Vec3[]; acc: number[]; v: Vec3 }
+
 /** one built part (the IR the sheets, the 3D view, the manual and the export all read) */
 export interface PartIR {
   id: number;
@@ -38,6 +44,10 @@ export interface PartIR {
   /** shapes grown by kerf / 2 */
   cut: Shape[];
   engrave: Poly[];
+  /** open cut lines inside the part (the flex cuts of a bent panel) */
+  slits?: Poly[];
+  /** set on a bent panel; the frame is then only its rough placement */
+  bend?: Bend;
   box: Box;
   area: number;
   /** paint group, set by generate() */

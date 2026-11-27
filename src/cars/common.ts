@@ -12,12 +12,15 @@ export const COMMON_OPTIONS: CarOption[] = [
 ];
 
 /** paint groups every car has; each car gives its own colours */
-export function paintGroups(c: { body: string; roof?: string; trim: string; tyre: string; inside: string; chassis?: string; accent?: string; glass?: string }): PaintGroup[] {
+export function paintGroups(c: { body: string; roof?: string; trim: string; tyre: string; inside: string; chassis?: string; accent?: string; glass?: string; lamp?: string; red?: string }): PaintGroup[] {
   const g: PaintGroup[] = [{ key: 'body', label: 'Body', color: c.body }];
-  if (c.roof) g.push({ key: 'roof', label: 'Roof', color: c.roof });
+  g.push({ key: 'roof', label: 'Roof', color: c.roof || c.body });
+  g.push({ key: 'glass', label: 'Window frames', color: c.glass || c.body });
   if (c.accent) g.push({ key: 'accent', label: 'Stripes', color: c.accent });
-  if (c.glass) g.push({ key: 'glass', label: 'Window frames', color: c.glass });
-  g.push({ key: 'trim', label: 'Chrome', color: c.trim }, { key: 'tyre', label: 'Wheels', color: c.tyre }, { key: 'inside', label: 'Interior', color: c.inside }, { key: 'chassis', label: 'Chassis', color: c.chassis || '#4a4744' });
+  g.push(
+    { key: 'trim', label: 'Chrome', color: c.trim }, { key: 'tyre', label: 'Tyres', color: c.tyre }, { key: 'inside', label: 'Interior', color: c.inside },
+    { key: 'lamp', label: 'Lamps', color: c.lamp || '#f4efdc' }, { key: 'red', label: 'Tail lamps', color: c.red || '#b3202a' }, { key: 'chassis', label: 'Chassis', color: c.chassis || '#3d3b39' },
+  );
   return g;
 }
 export const paintOf = (p: PartIR) => (p.tags.paint as string) || 'body';
@@ -30,6 +33,7 @@ const cache = new Map<string, { a: number[]; b: number[]; c: number[]; d: number
 export function maxLength(id: string, build: (a: BuildArgs) => Kit, sheet: SheetSize, margin: number) {
   if (!cache.has(id)) {
     const dims = (L: number) => build({ t: 3, kerf: 0, size: L, opt: { windows: true, interior: true, details: false } }).build().parts.map((p) => [p.box.w, p.box.h]);
+    // parts scale with the length (tabs do not): two builds give the growth of every part
     const A = dims(160), B = dims(240);
     cache.set(id, { a: A.map((x) => x[0]), b: A.map((x) => x[1]), c: B.map((x) => x[0]), d: B.map((x) => x[1]) });
   }

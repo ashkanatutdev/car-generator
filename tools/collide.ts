@@ -1,10 +1,11 @@
 import { insideShapes } from '../src/geom/poly';
-import { toWorld, toLocal } from '../src/geom/vec';
+import { partPoint as toWorldP, partLocal } from '../src/geom/map';
 import type { PartIR, Shape, Vec3 } from '../src/types';
 
 function worldBox(p: PartIR) {
   const b = p.box, pts: Vec3[] = [];
-  for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [0, p.t]) pts.push(toWorld(p.frame, x, y, z));
+  const xs = p.bend ? Array.from({ length: 9 }, (_, i) => b.x0 + ((b.x1 - b.x0) * i) / 8) : [b.x0, b.x1];
+  for (const x of xs) for (const y of [b.y0, b.y1]) for (const z of [0, p.t]) pts.push(toWorldP(p, x, y, z));
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((q) => q[i])));
   const hi = [0, 1, 2].map((i) => Math.max(...pts.map((q) => q[i])));
   return { lo, hi };
@@ -27,11 +28,11 @@ export function collisions(parts: PartIR[], step = 0.6, eps = 0.12) {
     for (let x = b.x0 + step / 2; x < b.x1; x += step) for (let y = b.y0 + step / 2; y < b.y1; y += step) {
       if (!inset(p.shapes, x, y, eps)) continue;
       for (const zf of [0.25, 0.75]) {
-        const w = toWorld(p.frame, x, y, p.t * zf);
+        const w = toWorldP(p, x, y, p.t * zf);
         for (const j of others) {
           const q = parts[j], B = boxes[j];
           if (w[0] < B.lo[0] || w[0] > B.hi[0] || w[1] < B.lo[1] || w[1] > B.hi[1] || w[2] < B.lo[2] || w[2] > B.hi[2]) continue;
-          const l = toLocal(q.frame, w);
+          const l = partLocal(q, w);
           if (l[2] <= eps || l[2] >= q.t - eps) continue;
           if (!inset(q.shapes, l[0], l[1], eps)) continue;
           const key = i < j ? `${i}-${j}` : `${j}-${i}`;

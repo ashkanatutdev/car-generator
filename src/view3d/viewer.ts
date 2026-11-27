@@ -13,6 +13,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { faceCanvas, plyCanvas } from './textures';
 import { MATERIALS, type Finish } from '../materials';
+import { bendPoint } from '../geom/map';
+import { intersectShapes, solid, rect } from '../geom/poly';
 import type { PartIR, Vec3 } from '../types';
 
 /** the materials of a part: faces, cut edges, both highlighted for the current step, engraved lines */
@@ -87,6 +89,46 @@ function makePaint(hex: string, bump: THREE.Texture | null): MatSet {
 function disposeSet(s: SheetMats) {
   for (const [k, v] of Object.entries(s)) if (k !== 'own') (v as THREE.Material).dispose();
   s.own.forEach((x) => x.dispose());
+}
+
+// a flat part: its outline extruded through the sheet, placed by the mesh matrix
+function flatGeometry(p: PartIR) {
+  const sh = p.shapes[0];
+  const shape = new THREE.Shape(sh.outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  shape.holes = sh.holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  return new THREE.ExtrudeGeometry(shape, { depth: p.t, bevelEnabled: false, curveSegments: 1 });
+}
+
+// a bent panel: the flat outline cut in narrow strips across its length, each strip extruded and
+// every vertex carried onto the curve (world coordinates, identity matrix)
+function bentGeometry(p: PartIR) {
+  const b = p.bend!, box = p.box, step = 1.2;
+  const out: [number[], number[]][] = [[[], []], [[], []]];
+  for (let a = box.x0; a < box.x1 - 1e-6; a += step) {
+    const band = intersectShapes(p.shapes, solid([rect(a, box.y0 - 1, Math.min(box.x1, a + step), box.y1 + 1)]));
+    for (const sh of band) {
+      const shape = new THREE.Shape(sh.outer.map(([x, y]) => new THREE.Vector2(x, y)));
+      shape.holes = sh.holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: p.t, bevelEnabled: false, curveSegments: 1 });
+      const pos = g.getAttribute('position'), uv = g.getAttribute('uv');
+      for (const grp of g.groups) {
+        const [P, U] = out[grp.materialIndex ?? 0];
+        for (let i = grp.start; i < grp.start + grp.count; i++) {
+          P.push(...bendPoint(b, p.t, pos.getX(i), pos.getY(i), pos.getZ(i)));
+          U.push(uv.getX(i), uv.getY(i));
+        }
+      }
+      g.dispose();
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([...out[0][0], ...out[1][0]], 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute([...out[0][1], ...out[1][1]], 2));
+  const n0 = out[0][0].length / 3, n1 = out[1][0].length / 3;
+  geo.addGroup(0, n0, 0);
+  geo.addGroup(n0, n1, 1);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function shadowTexture() {
@@ -280,14 +322,12 @@ export class Viewer {
     if (t !== this.t) { this.t = t; this.rebuildMaterials(); }
     const box = new THREE.Box3();
     for (const p of parts) {
-      const sh = p.shapes[0];
-      const shape = new THREE.Shape(sh.outer.map(([x, y]) => new THREE.Vector2(x, y)));
-      shape.holes = sh.holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: p.t, bevelEnabled: false, curveSegments: 1 });
-      const mesh = new THREE.Mesh(geo, [this.mat.face, this.mat.side]);
-      const { o, u, v, n } = p.frame;
+      const mesh = new THREE.Mesh(p.bend ? bentGeometry(p) : flatGeometry(p), [this.mat.face, this.mat.side]);
       mesh.matrixAutoUpdate = false;
-      mesh.matrix.makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...v), new THREE.Vector3(...n)).setPosition(...o);
+      if (!p.bend) {
+        const { o, u, v, n } = p.frame;
+        mesh.matrix.makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...v), new THREE.Vector3(...n)).setPosition(...o);
+      }
       mesh.userData.base = mesh.matrix.clone();
       mesh.userData.step = p.step;
       mesh.userData.paint = p.paint;
@@ -295,10 +335,21 @@ export class Viewer {
       mesh.userData.code = p.code;
       mesh.userData.name = p.name;
       mesh.userData.spin = p.spin;
-      if (p.engrave.length) {
-        const pts = [];
-        for (const line of p.engrave) for (let i = 0; i + 1 < line.length; i++) {
-          pts.push(line[i][0], line[i][1], p.t + 0.03, line[i + 1][0], line[i + 1][1], p.t + 0.03);
+      const lines = [...p.engrave, ...(p.slits || [])];
+      if (lines.length) {
+        const pts: number[] = [];
+        const put = (x: number, y: number) => {
+          if (p.bend) pts.push(...bendPoint(p.bend, p.t, x, y, p.t + 0.03));
+          else pts.push(x, y, p.t + 0.03);
+        };
+        for (const line of lines) for (let i = 0; i + 1 < line.length; i++) {
+          // bent panels: short pieces so the lines follow the curve
+          const [x0, y0] = line[i], [x1, y1] = line[i + 1];
+          const n = p.bend ? Math.max(1, Math.ceil(Math.abs(x1 - x0) / 1.5)) : 1;
+          for (let k = 0; k < n; k++) {
+            put(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n);
+            put(x0 + ((x1 - x0) * (k + 1)) / n, y0 + ((y1 - y0) * (k + 1)) / n);
+          }
         }
         const lg = new THREE.BufferGeometry();
         lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
