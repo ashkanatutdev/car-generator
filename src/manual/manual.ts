@@ -277,9 +277,9 @@ function stepLine(g: StepGroup, nameOf: Map<string, string>, first: boolean) {
   if (g.rep.fit === 'axle') return `Slide each ${own0} through the arch into the round holes of its two bearers${g.qty > 1 ? ` (x${g.qty})` : ''}. It must turn freely; do not glue.`;
   if (g.rep.fit === 'wheel') {
     if (/spacer/i.test(g.name)) return `Slide a ${own0} onto each end of the axles (x${g.qty}), square hole on the square axle.`;
-    return /back/i.test(g.name)
-      ? `Press a ${own0} onto each end of the axles (x${g.qty}), square hole on the square axle, until it sits just clear of the body.`
-      : `Press a ${own0} on against each wheel back (x${g.qty}), engraved side out. Spin the wheels: the axle turns with them.`;
+    if (/back/i.test(g.name)) return `Press a ${own0} onto each end of the axles (x${g.qty}), square hole on the square axle, until it sits just clear of the body.`;
+    if (/rim/i.test(g.name)) return `Press a ${own0} on against each tyre back (x${g.qty}), inside its tyre ring, engraved side out.`;
+    return `Press a ${own0} onto each axle end (x${g.qty}). Spin the wheels: the axle turns with them.`;
   }
   if (g.rep.fit === 'peg') return `Push the ${own0} into its square hole.`;
   if (g.rep.tags.how === 'frame' && /bridge/i.test(g.name)) return `Push the side tabs of the ${own0} into the slots of two Axle bearers, then turn the Floor over and push all three into its slots (x${g.qty}).`;
@@ -287,6 +287,7 @@ function stepLine(g: StepGroup, nameOf: Map<string, string>, first: boolean) {
   const pair = g.joins.has(g.code);
   const qty = g.qty > 1 && !pair ? ` (x${g.qty})` : '';
   const own = `${g.name} ${g.code}${qty}`;
+  if (g.glued && /tyre ring/i.test(g.name)) return `Glue a ${g.name} ${g.code} onto each tyre back${g.qty > 1 ? ` (x${g.qty})` : ''}, on its engraved circle.`;
   if (g.glued) return first ? `Lay the ${own} flat, engraved side up.` : `Glue the ${own} onto its engraved outline.`;
   const names = (codes: string[]) => {
     const list = codes.slice(0, 3).map((c) => `${nameOf.get(c) || ''} ${c}`.trim());

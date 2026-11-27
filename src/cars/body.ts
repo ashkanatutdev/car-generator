@@ -64,6 +64,8 @@ export interface AxleDef {
   /** the wheels stand clear of the body (open-wheel racer): the axle turns in the sides */
   open?: boolean;
   spacers?: number;
+  /** which spacer place (1, 2 ...) holds a fixed upright instead (open wheels with wishbones) */
+  upright?: number;
   /** hubcap radius as a share of the wheel radius (0: none) */
   cap?: number;
 }
@@ -202,6 +204,8 @@ export class Body {
   fs1 = 0;
   wheels: WheelInfo[] = [];
   private notches: { s0: number; s1: number }[] = [];
+  /** slots in the floor already taken (profile s and world y ranges), for parts placed later */
+  floorBusy: { s0: number; s1: number; y0: number; y1: number }[] = [];
 
   constructor(kit: Kit, o: BodyOpts) {
     this.kit = kit;
@@ -318,7 +322,7 @@ export class Body {
     if (o.belt) shape = intersectShapes(shape, S([...o.belt, [L + 80, -80], [-80, -80]]));
     // round the windows it leaves a reveal of the structural side, like the rubber seal
     if (this.windows.length) shape = diffShapes(shape, offsetShapes(this.windows, reveal, true));
-    for (const a of o.axles) if (!a.open) shape = diffShapes(shape, this.arch(a, arch));
+    for (const a of o.axles) shape = diffShapes(shape, a.open ? S(circle(a.s, a.r, bearingR(this.t) + 0.5, 40)) : this.arch(a, arch));
     if (o.outerCut?.length) shape = diffShapes(shape, solid(o.outerCut));
     shape = shape.filter((s) => shapesArea([s]) > 20);
     this.outerShape = shape;
@@ -333,6 +337,26 @@ export class Body {
     this.outerL = mk(1);
     this.outerR = mk(-1);
     return [this.outerL, this.outerR];
+  }
+
+  /*
+   * The upper body sides for a two-tone car: the outline above `belt`, windows with their reveal.
+   * Call outerSides first (it stops at the same belt).
+   */
+  upperSides({ paint = 'roof' as Paint, reveal = 1.3 } = {}) {
+    const L = this.L, W = this.W, o = this.o;
+    if (!o.belt) return [];
+    let shape = diffShapes(solid([this.loop]), S([...o.belt, [L + 80, -80], [-80, -80]]));
+    if (this.windows.length) shape = diffShapes(shape, offsetShapes(this.windows, reveal, true));
+    shape = shape.filter((q) => shapesArea([q]) > 20);
+    return ([1, -1] as const).map((side) => {
+      const fr = side > 0 ? frame([L / 2, W / 2, 0], [-1, 0, 0], [0, 0, 1]) : frame([-L / 2, -W / 2, 0], [1, 0, 0], [0, 0, 1]);
+      const p = this.kit.part({ code: side > 0 ? 'B11' : 'B12', name: side > 0 ? 'Left upper side' : 'Right upper side', step: 8, frame: fr, tags: { paint } });
+      for (const sh of shape) { p.add(this.mirror(side, sh.outer)); for (const h of sh.holes) p.sub(this.mirror(side, h)); }
+      const base = side > 0 ? this.left : this.right;
+      for (const sh of shape) base.engrave(this.mirror(side, [...sh.outer, sh.outer[0]]));
+      return p;
+    });
   }
 
   /*
@@ -421,70 +445,15 @@ export class Body {
   // ---------- shell ----------
   /** the shell panels (after the interior and the running gear, so the floor tabs see every notch) */
   shell() {
-    const t = this.t, Wi = this.Wi;
+    const Wi = this.Wi;
     this.o.panels.forEach((def, i) => {
       const ln = this.lines[i];
       if (!ln) return;
       const { a0, a1 } = this.cuts[i];
-      const P0 = along(ln, a0, 'inner'), P1 = along(ln, a1, 'inner');
-      const d = norm2(sub2(P1, P0));
-      const u: Vec3 = [-d[0], 0, d[1]], n: Vec3 = [d[1], 0, d[0]];
-      // local x is the arc length from the start of the line: the origin sits at a = 0
-      const O = sub2(P0, mul2(d, a0));
-      const fr: Frame = { o: this.w(O[0], O[1], Wi / 2), u, v: [0, -1, 0], n };
-      const flat = ln.straight;
-      const part = this.kit.part({ code: def.code, name: def.name, step: 6, frame: fr, outline: rect(a0, 0, a1, Wi), tags: { paint: def.paint || 'body' } });
-      if (!flat) {
-        const mid: Vec3[] = [], nrm: Vec3[] = [], acc: number[] = [];
-        ln.acc.forEach((ac, k) => {
-          if (ac < a0 - 1.5 || ac > a1 + 1.5) return;
-          const m = ln.mid[k], q = ln.nIn[k];
-          mid.push(this.w(m[0], m[1], Wi / 2));
-          nrm.push([q[0], 0, -q[1]]); // outward (-nIn) in the world: x = -s
-          acc.push(ac);
-        });
-        part.bend = { mid, nrm, acc, v: [0, -1, 0] };
-      }
-      const pan: Panel = {
-        part, def, a0, a1, Wi, flat,
-        at: (a) => along(ln, a, 'outer'),
-        loc: (a, y) => [a, Wi / 2 - y],
-        line: (pts) => part.engrave(pts.map(([a, y]): Pt => [a, Wi / 2 - y])),
-        ring: (a, y, r) => { const c = circle(a, Wi / 2 - y, r, Math.max(16, Math.round(r * 5))); part.engrave([...c, c[0]]); },
-        aAtZ: (z) => {
-          let best: number | null = null, bd = Infinity;
-          for (let a = a0; a <= a1; a += 0.2) { const dz = Math.abs(along(ln, a, 'outer')[1] - z); if (dz < bd) { bd = dz; best = a; } }
-          return bd < 0.6 ? best : null;
-        },
-        aAtS: (s) => {
-          let best: number | null = null, bd = Infinity;
-          for (let a = a0; a <= a1; a += 0.2) { const ds = Math.abs(along(ln, a, 'outer')[0] - s); if (ds < bd) { bd = ds; best = a; } }
-          return bd < 0.6 ? best : null;
-        },
-        surface: (a, y) => {
-          const p = along(ln, a, 'outer'), q = norm2(sub2(along(ln, a + 0.5, 'outer'), along(ln, a - 0.5, 'outer')));
-          return { o: this.w(p[0], p[1], y), u: [-q[0], 0, q[1]], v: [0, -1, 0], n: [q[1], 0, q[0]] };
-        },
-      };
-      if (def.glass) for (const g of def.glass(pan)) part.sub(g);
-      // tabs into both sides where the side has room round the slot; the slots are notches in the
-      // side's edge, covered by the outer body sides
-      const len = a1 - a0;
-      const w = len > 40 ? 8 : Math.max(5, len * 0.3);
-      const nt = Math.max(1, Math.min(8, Math.round(len / 28)));
-      const slotAt = (c: number) => footprint(ln, c - w / 2, c + w / 2, t);
-      const at = this.pick(len, w, nt, (a) => this.sideFree(slotAt(a0 + a)), Math.min(t + 1.5, len * 0.2));
-      if (!at.length) this.kit.warnings.push(`${def.code}: no tab into the sides`);
-      const tabsA = at.map((a) => a0 + a);
-      for (const c of tabsA) {
-        part.add(rect(c - w / 2, -t, c + w / 2, 0.05));
-        part.add(rect(c - w / 2, Wi - 0.05, c + w / 2, Wi + t));
-        const fp = slotAt(c);
-        this.kit.slot(part, this.left, fp);
-        this.kit.slot(part, this.right, this.mirror(-1, fp));
-      }
-      if (!flat) this.flex(part, ln, a0, a1, tabsA.map((c) => [c - w / 2 - 1.6, c + w / 2 + 1.6] as [number, number]));
-      def.detail?.(pan);
+      const pan = this.strip(def, ln, a0, a1, Wi / 2, Wi, [
+        { edge: 0, target: this.left, mirror: false, free: (q) => this.sideFree(q) },
+        { edge: 1, target: this.right, mirror: true, free: (q) => this.sideFree(q) },
+      ]);
       this.panels.push(pan);
     });
     this.floorTabs();
@@ -492,11 +461,114 @@ export class Body {
   }
 
   /*
+   * One panel along a line of the profile, spanning the car from world y = yA down to yA - width:
+   * a flat plate, or a bent panel with flex cuts when the line curves. Tabs on its long edges
+   * (edge 0 at yA, edge 1 at yA - width) go into the given parts, whose local coordinates are the
+   * profile (or its mirror); the slots are the panel's own cross-section there.
+   */
+  strip(def: PanelDef, ln: Line, a0: number, a1: number, yA: number, width: number,
+    joins: { edge: 0 | 1; target: Part; mirror: boolean; free: (q: Poly) => boolean }[], step = 6) {
+    const t = this.t;
+    const P0 = along(ln, a0, 'inner'), P1 = along(ln, a1, 'inner');
+    const d = norm2(sub2(P1, P0));
+    const u: Vec3 = [-d[0], 0, d[1]], n: Vec3 = [d[1], 0, d[0]];
+    // local x is the arc length from the start of the line: the origin sits at a = 0
+    const O = sub2(P0, mul2(d, a0));
+    const fr: Frame = { o: this.w(O[0], O[1], yA), u, v: [0, -1, 0], n };
+    const flat = ln.straight;
+    const part = this.kit.part({ code: def.code, name: def.name, step, frame: fr, outline: rect(a0, 0, a1, width), tags: { paint: def.paint || 'body' } });
+    if (!flat) {
+      const mid: Vec3[] = [], nrm: Vec3[] = [], acc: number[] = [];
+      ln.acc.forEach((ac, k) => {
+        if (ac < a0 - 1.5 || ac > a1 + 1.5) return;
+        const m = ln.mid[k], q = ln.nIn[k];
+        mid.push(this.w(m[0], m[1], yA));
+        nrm.push([q[0], 0, -q[1]]); // outward (-nIn) in the world: x = -s
+        acc.push(ac);
+      });
+      part.bend = { mid, nrm, acc, v: [0, -1, 0] };
+    }
+    const pan: Panel = {
+      part, def, a0, a1, Wi: width, flat,
+      at: (a) => along(ln, a, 'outer'),
+      loc: (a, y) => [a, yA - y],
+      line: (pts) => part.engrave(pts.map(([a, y]): Pt => [a, yA - y])),
+      ring: (a, y, r) => { const c = circle(a, yA - y, r, Math.max(16, Math.round(r * 5))); part.engrave([...c, c[0]]); },
+      aAtZ: (z) => {
+        let best: number | null = null, bd = Infinity;
+        for (let a = a0; a <= a1; a += 0.2) { const dz = Math.abs(along(ln, a, 'outer')[1] - z); if (dz < bd) { bd = dz; best = a; } }
+        return bd < 0.6 ? best : null;
+      },
+      aAtS: (s) => {
+        let best: number | null = null, bd = Infinity;
+        for (let a = a0; a <= a1; a += 0.2) { const ds = Math.abs(along(ln, a, 'outer')[0] - s); if (ds < bd) { bd = ds; best = a; } }
+        return bd < 0.6 ? best : null;
+      },
+      surface: (a, y) => {
+        const p = along(ln, a, 'outer'), q = norm2(sub2(along(ln, a + 0.5, 'outer'), along(ln, a - 0.5, 'outer')));
+        return { o: this.w(p[0], p[1], y), u: [-q[0], 0, q[1]], v: [0, -1, 0], n: [q[1], 0, q[0]] };
+      },
+    };
+    if (def.glass) for (const g of def.glass(pan)) part.sub(g);
+    const len = a1 - a0;
+    const w = len > 40 ? 8 : Math.max(4, Math.min(len * 0.3, 8));
+    const nt = Math.max(1, Math.min(8, Math.round(len / 28)));
+    const slotAt = (c: number) => footprint(ln, c - w / 2, c + w / 2, t);
+    const at = joins.length ? this.pick(len, w, nt, (a) => joins.every((j) => j.free(slotAt(a0 + a))), Math.min(t + 1.5, len * 0.12)) : [];
+    if (joins.length && !at.length) this.kit.warnings.push(`${def.code}: no tab`);
+    const tabsA = at.map((a) => a0 + a);
+    for (const c of tabsA) for (const j of joins) {
+      part.add(j.edge === 0 ? rect(c - w / 2, -t, c + w / 2, 0.05) : rect(c - w / 2, width - 0.05, c + w / 2, width + t));
+      const fp = slotAt(c);
+      this.kit.slot(part, j.target, j.mirror ? this.mirror(-1, fp) : fp);
+    }
+    if (!flat) this.flex(part, ln, a0, a1, width, tabsA.map((c) => [c - w / 2 - 1.6, c + w / 2 + 1.6] as [number, number]));
+    def.detail?.(pan);
+    return pan;
+  }
+
+  /*
+   * A mudguard over a wheel, outside the body: a bent panel along `path` (profile, its outer
+   * face), from the outer body side out to `width`, its inner edge tabbed into the outer body side.
+   */
+  mudguard(path: Pt[], { width, code, name = 'Mudguard', paint = 'body' as Paint, step = 9, detail }: { width: number; code: string; name?: string; paint?: Paint; step?: number; detail?: (p: Panel) => void }) {
+    const t = this.t, W = this.W;
+    const ln = lineOf(path, t);
+    const len = ln.acc[ln.acc.length - 1];
+    const out: Panel[] = [];
+    const outerFree = (q: Poly) => {
+      const g = offsetShapes(S(q), MARGIN);
+      return shapesArea(diffShapes(g, this.outerShape)) < 0.01;
+    };
+    for (const side of [1, -1] as const) {
+      const target = side > 0 ? this.outerL! : this.outerR!;
+      const yA = side > 0 ? W / 2 + t + width : -(W / 2 + t);
+      const def: PanelDef = { path, code: side > 0 ? code : code.replace(/(\d+)$/, (m) => String(+m + 1)), name: (side > 0 ? 'Left ' : 'Right ') + name.toLowerCase(), paint, detail };
+      out.push(this.strip(def, ln, 0, len, yA, width, [{ edge: side > 0 ? 1 : 0, target, mirror: side < 0, free: outerFree }], step));
+    }
+    return out;
+  }
+
+  /*
+   * A plate glued flat on a flat panel's outer face (a grille, a badge, a number plate): outline and
+   * holes in the panel's (a, y) coordinates; its outline is engraved on the panel to place it.
+   */
+  plaque(pan: Panel, outline: [number, number][], { holes = [], code, name, paint = 'trim' as Paint, step = 9, lines = [] }: { holes?: [number, number][][]; code: string; name: string; paint?: Paint; step?: number; lines?: [number, number][][] }) {
+    const F = pan.part.frame, t = this.t;
+    const fr: Frame = { o: madd(F.o, [F.n, t]), u: F.u, v: F.v, n: F.n };
+    const L = (p: [number, number][]): Poly => p.map(([a, y]) => pan.loc(a, y));
+    const q = this.kit.part({ code, name, step, frame: fr, outline: L(outline), tags: { paint } });
+    for (const h of holes) q.sub(L(h));
+    for (const l of lines) q.engrave(L(l));
+    pan.part.engrave([...L(outline), L(outline)[0]]);
+    return q;
+  }
+
+  /*
    * Flex cuts: rows of slits straight across the panel, staggered, closer together where the panel
    * bends tighter. None near the ends of the panel or round a tab.
    */
-  private flex(part: Part, ln: Line, a0: number, a1: number, keep: [number, number][]) {
-    const Wi = this.Wi;
+  private flex(part: Part, ln: Line, a0: number, a1: number, Wi: number, keep: [number, number][]) {
     const radius = (a: number) => {
       const p0 = along(ln, a - 1.5, 'mid'), p1 = along(ln, a, 'mid'), p2 = along(ln, a + 1.5, 'mid');
       const d0 = norm2(sub2(p1, p0)), d1 = norm2(sub2(p2, p1));
@@ -634,7 +706,11 @@ export class Body {
       const fr = k > 0 ? frame([L / 2, yy, 0], [-1, 0, 0], [0, 0, 1]) : frame([-L / 2, yy, 0], [1, 0, 0], [0, 0, 1]);
       const p = this.kit.part({ code, name: bench ? 'Bench side' : 'Seat side', step, frame: fr, outline: this.mirror(k, prof), tags: { paint: 'inside' } });
       const e0 = this.sideLocal(k, [sf + 1, z0]), e1 = this.sideLocal(k, [rearB(z0), z0]);
-      this.kit.tabs(p, e0, e1, [0.3, 0.75], Math.min(3 * t, depth * 0.2), this.floor);
+      const tw = Math.min(3 * t, depth * 0.2), len = rearB(z0) - sf - 1;
+      const yIn = yy, yOut = yy + k * t;
+      const free = (a: number) => !this.floorBusy.some((q) => sf + 1 + a + tw / 2 > q.s0 - 1.5 && sf + 1 + a - tw / 2 < q.s1 + 1.5 && Math.max(yIn, yOut) > q.y0 - 1.5 && Math.min(yIn, yOut) < q.y1 + 1.5);
+      const at = this.pick(len, tw, 2, free, 1.5);
+      this.kit.tabs(p, e0, e1, at.map((a) => a / len), tw, this.floor);
       return p;
     });
     const wIn = w - 2 * t;
@@ -697,16 +773,19 @@ export class Body {
           p.sub(circle(m(a.s), za, hole, 40));
           const f = (s: number) => (m(s) - x0) / (x1 - x0);
           this.kit.tabs(p, [x0, zf], [x1, zf], [f(a.s + dir * tab1), f(a.s + dir * tab2)].sort((u, v) => u - v), tw, this.floor);
+          for (const c of [tab1, tab2]) this.floorBusy.push({ s0: a.s + dir * c - tw / 2, s1: a.s + dir * c + tw / 2, y0: side * yb0 - (side < 0 ? t : 0), y1: side * yb0 + (side > 0 ? t : 0) });
           return p;
         });
         const xbr = L / 2 - sBr;
         const br = this.kit.part({ code: rcode, name: 'Axle bridge', step: 2, frame: frame([xbr - t / 2, -yb0, 0], [0, 1, 0], [0, 0, 1]), outline: rect(0, zb, 2 * yb0, zf), tags: { paint: 'chassis', how: 'frame' } });
         this.kit.tabs(br, [0, zf], [2 * yb0, zf], 2 * yb0 > 40 ? [0.25, 0.75] : [0.5], Math.min(3 * t, yb0 * 0.3), this.floor);
+        this.floorBusy.push({ s0: sBr - t / 2, s1: sBr + t / 2, y0: -yb0, y1: yb0 });
         const sw = Math.min(2.4 * t, (zf - zb) * 0.5);
         this.kit.tabs(br, [0, zb], [0, zf], [0.5], sw, bearers[1]);
         this.kit.tabs(br, [2 * yb0, zb], [2 * yb0, zf], [0.5], sw, bearers[0]);
       } else {
-        yWheel = W / 2 + RUN + (a.spacers ?? 0) * t;
+        // the outer body side covers the structural side: spacers from its face out to the wheel
+        yWheel = W / 2 + t + RUN + (a.spacers ?? 0) * t;
       }
       const capR = a.cap === undefined ? 0.55 : a.cap;
       const layers = capR > 0 ? 3 : 2;
@@ -714,16 +793,18 @@ export class Body {
       const La = 2 * (yOut - 0.3);
       this.kit.part({ code: 'X1', name: 'Axle', step: 10, frame: frame([xa - t / 2, -La / 2, za - t / 2], [0, 1, 0], [0, 0, 1]), outline: rect(0, 0, La, t), tags: { paint: 'chassis', spin, fit: 'axle' } });
       const rk = a.r.toFixed(2) + a.style + capR;
-      if (!codes.has('W' + rk)) { codes.set('W' + rk, `W${++wheelN}`); codes.set('V' + rk, `W${++wheelN}`); if (capR > 0) codes.set('C' + rk, `W${++wheelN}`); }
+      if (!codes.has('W' + rk)) { for (const c of ['W', 'T', 'V']) codes.set(c + rk, `W${++wheelN}`); if (capR > 0) codes.set('C' + rk, `W${++wheelN}`); }
       const art = wheelArt(a.style, a.r, sq, capR);
       for (const side of [1, -1] as const) {
-        const list: [string, string, 'back' | 'face' | 'cap' | 'spacer', number][] = [[codes.get('W' + rk)!, 'Tyre', 'back', yWheel], [codes.get('V' + rk)!, 'Wheel rim', 'face', yWheel + t]];
+        const list: [string, string, 'back' | 'tyre' | 'rim' | 'cap' | 'spacer', number][] = [
+          [codes.get('W' + rk)!, 'Tyre back', 'back', yWheel], [codes.get('T' + rk)!, 'Tyre ring', 'tyre', yWheel + t], [codes.get('V' + rk)!, 'Wheel rim', 'rim', yWheel + t],
+        ];
         if (capR > 0) list.push([codes.get('C' + rk)!, 'Hubcap', 'cap', yWheel + 2 * t]);
-        if (a.open) for (let k = 0; k < (a.spacers ?? 0); k++) list.unshift(['H1', 'Hub spacer', 'spacer', W / 2 + RUN + k * t]);
+        if (a.open) for (let k = 0; k < (a.spacers ?? 0); k++) if (!(a.upright && k === a.upright)) list.unshift(['H1', 'Hub spacer', 'spacer', W / 2 + t + RUN + k * t]);
         for (const [code, name, kind, y0] of list) {
           const fr = side > 0 ? frame([xa, y0, za], [-1, 0, 0], [0, 0, 1]) : frame([xa, -y0, za], [1, 0, 0], [0, 0, 1]);
           const shp = art[kind];
-          const p = this.kit.part({ code, name, step: 11, frame: fr, outline: shp.cut[0], tags: { paint: kind === 'back' || (kind === 'face' && !shp.holes.slice(1).length) ? 'tyre' : kind === 'spacer' ? 'chassis' : 'trim', spin, fit: 'wheel' } });
+          const p = this.kit.part({ code, name, step: 11, frame: fr, outline: shp.cut[0], tags: { paint: kind === 'back' || kind === 'tyre' ? 'tyre' : kind === 'spacer' ? 'chassis' : 'trim', spin, fit: kind === 'tyre' ? undefined : 'wheel' } });
           for (const h of shp.holes) p.sub(h);
           for (const l of shp.lines) p.engrave(l);
         }
@@ -734,9 +815,9 @@ export class Body {
 
   // ---------- small parts ----------
   /** a square peg (t x t) of length len along u, centred on the frame's origin line */
-  peg(o: Vec3, u: Vec3, v: Vec3, len: number, step: number) {
+  peg(o: Vec3, u: Vec3, v: Vec3, len: number, step: number, code = 'X9', name = 'Lamp peg') {
     const t = this.t, n = cross3(u, v);
-    return this.kit.part({ code: 'X9', name: 'Peg', step, frame: { o: madd(o, [v, -t / 2], [n, -t / 2]), u, v, n }, outline: rect(0, 0, len, t), tags: { paint: 'chassis', fit: 'peg' } });
+    return this.kit.part({ code, name, step, frame: { o: madd(o, [v, -t / 2], [n, -t / 2]), u, v, n }, outline: rect(0, 0, len, t), tags: { paint: 'chassis', fit: 'peg' } });
   }
 
   /*
@@ -746,6 +827,13 @@ export class Body {
   lamp(pan: Panel, a: number, y: number, r: number, { code, name = 'Headlamp', lens = 'lamp' as Paint, bezel = 'trim' as Paint, step = 9, rings = 1 }: { code: string; name?: string; lens?: Paint; bezel?: Paint; step?: number; rings?: number }) {
     const t = this.t, sq = gripHole(t);
     const F = pan.surface(a, y);
+    if (r < sq * 0.71 + 1.3) {
+      // too small for a peg: a lens glued on its engraved outline
+      const one = this.kit.part({ code, name: name + ' lens', step, frame: F, outline: circle(0, 0, r, 32), tags: { paint: lens } });
+      void one;
+      pan.ring(a, y, r);
+      return { base: one, ring: one, lens: one };
+    }
     pan.part.sub(rect(a - sq / 2, this.Wi / 2 - y - sq / 2, a + sq / 2, this.Wi / 2 - y + sq / 2));
     return this.lampAt(F, r, { code, name, lens, bezel, step, rings });
   }
@@ -753,6 +841,14 @@ export class Body {
   lampAt(F: Frame, r: number, { code, name = 'Headlamp', lens = 'lamp' as Paint, bezel = 'trim' as Paint, step = 9, rings = 1 }: { code: string; name?: string; lens?: Paint; bezel?: Paint; step?: number; rings?: number }) {
     const t = this.t, sq = gripHole(t);
     const at = (k: number): Frame => ({ o: madd(F.o, [F.n, k * t]), u: F.u, v: F.v, n: F.n });
+    if (r < 3.2) {
+      // a small lamp is one lens disc on its peg
+      const one = this.kit.part({ code, name: name + ' lens', step, frame: at(0), outline: circle(0, 0, r, 36), tags: { paint: lens, fit: 'peg' } });
+      one.sub(rect(-sq / 2, -sq / 2, sq / 2, sq / 2));
+      const c = circle(0, 0, r - 0.5, 32); one.engrave([...c, c[0]]);
+      this.peg(madd(F.o, [F.n, -t]), F.n, F.u, 2 * t - 0.2, step);
+      return { base: one, ring: one, lens: one };
+    }
     const bez = Math.max(1.3, r * 0.18);
     const base = this.kit.part({ code, name: name + ' base', step, frame: at(0), outline: circle(0, 0, r, 48), tags: { paint: bezel, fit: 'peg' } });
     base.sub(rect(-sq / 2, -sq / 2, sq / 2, sq / 2));

@@ -26,7 +26,20 @@ export function pocket(r0: number, r1: number, a0: number, a1: number, sw: numbe
   return pts;
 }
 
-export function wheelArt(style: WheelStyle, r: number, sq: number, capR = 0): { back: WheelLayer; face: WheelLayer; cap: WheelLayer; spacer: WheelLayer } {
+/*
+ * The layers of a wheel: the back disc (the tyre seen from behind), then on top of it the tyre ring
+ * (glued) with the rim inside it (pressed on the axle), then the hubcap (pressed on the axle's end).
+ */
+export function wheelArt(style: WheelStyle, r: number, sq: number, capR = 0): { back: WheelLayer; tyre: WheelLayer; rim: WheelLayer; cap: WheelLayer; spacer: WheelLayer } {
+  const f = faceArt(style, r, sq, capR);
+  const rim = r - Math.max(2.2, r * 0.26);
+  const inR = circle(0, 0, rim + 0.1, Math.max(48, Math.round(r * 8)));
+  const tyre: WheelLayer = { cut: [f.back.cut[0]], holes: [inR], lines: [ring(r - 0.9)] };
+  const rimL: WheelLayer = { cut: [circle(0, 0, rim - 0.1, Math.max(48, Math.round(r * 8)))], holes: f.face.holes, lines: f.face.lines.slice(1) };
+  return { back: { ...f.back, lines: [...f.back.lines, ring(rim + 0.1)] }, tyre, rim: rimL, cap: f.cap, spacer: f.spacer };
+}
+
+function faceArt(style: WheelStyle, r: number, sq: number, capR = 0): { back: WheelLayer; face: WheelLayer; cap: WheelLayer; spacer: WheelLayer } {
   const grip = rect(-sq / 2, -sq / 2, sq / 2, sq / 2);
   const disc = circle(0, 0, r, Math.max(48, Math.round(r * 8)));
   const tyre = Math.max(2.2, r * 0.26);

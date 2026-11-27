@@ -80,6 +80,7 @@ function build({ t, kerf, size, opt, joints = true }: BuildArgs) {
     outer: [rect(60 * k, 9.5 * k, 126 * k, 16 * k)],
   });
   const zf = b.zf, Wi = b.Wi;
+  b.running();
 
   // ----- inside -----
   if (opt.interior !== false) {
@@ -97,7 +98,6 @@ function build({ t, kerf, size, opt, joints = true }: BuildArgs) {
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ew.line([[Math.cos(a) * 2.4 * k, zc2 + Math.sin(a) * 2.4 * k], [Math.cos(a) * 5.4 * k, zc2 + Math.sin(a) * 5.4 * k]]); }
     }
   }
-  b.running();
   b.shell();
 
   // ----- outer body sides, fenders, running boards -----
@@ -157,7 +157,7 @@ function build({ t, kerf, size, opt, joints = true }: BuildArgs) {
   if (ae !== null) for (const y of [Wi * 0.3, Wi * 0.18]) {
     const F = tail.surface(ae, y), sq = gripHole(t);
     tail.part.sub(rect(ae - sq / 2, Wi / 2 - y - sq / 2, ae + sq / 2, Wi / 2 - y + sq / 2));
-    b.peg([F.o[0] - F.n[0] * t, F.o[1], F.o[2] - F.n[2] * t], F.n, F.u, t + 6 * k, 12).name = 'Exhaust pipe';
+    b.peg([F.o[0] - F.n[0] * t, F.o[1], F.o[2] - F.n[2] * t], F.n, F.u, t + 6 * k, 12, 'X8', 'Exhaust pipe');
   }
   return kit;
 }
