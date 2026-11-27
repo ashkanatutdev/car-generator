@@ -1,0 +1,227 @@
+/* Generator-specific additions. Colours come only from the --color-* tokens in atomm.css. */
+html, body, #root { height: 100%; }
+
+/* 2D sheets */
+.sheets-stage { display: block; overflow: hidden; }
+.sheets-board { position: absolute; inset-block-start: 0; inset-inline-start: 0; transform-origin: 0 0; direction: ltr; }
+.sheets-svg { display: block; overflow: visible; }
+.sheets-svg .sheet { fill: var(--color-bg-default); stroke: var(--color-stroke-default); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.sheets-svg .cut { fill: none; stroke: var(--color-red-default); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.sheets-svg .engr { fill: none; stroke: var(--color-blue-default); stroke-width: 0.8px; vector-effect: non-scaling-stroke; }
+.sheets-svg .mark { fill: none; stroke: var(--color-text-tertiary); stroke-width: 0.8px; vector-effect: non-scaling-stroke; }
+.sheets-svg .sheet-name { font: var(--font-12-medium); font-size: 7px; fill: var(--color-text-tertiary); }
+
+/* 3D stage */
+.stage-3d-wrap { display: block; cursor: grab; user-select: none; -webkit-user-select: none; }
+.stage-3d-wrap:active { cursor: grabbing; }
+.stage-3d { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; direction: ltr; }
+.stage-3d canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* export view */
+.export-stage { cursor: default; overflow-y: auto; place-items: start center; padding: 72px var(--gutter) 72px; }
+.export-panel { width: min(100%, 760px); display: flex; flex-direction: column; gap: var(--space-150); }
+.export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-150); }
+.export-file { margin: 0; display: flex; flex-direction: column; gap: var(--space-100); padding: var(--space-100);
+  background: var(--color-bg-default); border: 1px solid var(--color-stroke-divider); border-radius: var(--radius-large); box-shadow: var(--shadow-100); }
+.export-thumb { width: 100%; height: auto; aspect-ratio: 1; }
+.export-wide { grid-column: 1 / -1; }
+.export-wide-thumb { aspect-ratio: auto; max-height: 220px; }
+.export-file figcaption { display: flex; flex-direction: column; gap: 2px; font: var(--font-11-regular); color: var(--color-text-secondary); word-break: break-all; }
+.export-file figcaption span { color: var(--color-text-tertiary); }
+/* manual stand-in: a page with a folded corner */
+.export-doc { background: var(--color-bg-surface); border-radius: var(--radius-medium); }
+.export-doc .doc-page { fill: var(--color-bg-default); stroke: var(--color-stroke-strong); stroke-width: 1.2; stroke-linejoin: round; }
+.export-doc .doc-fold { fill: none; stroke: var(--color-stroke-strong); stroke-width: 1.2; stroke-linejoin: round; }
+.export-doc .doc-lines { stroke: var(--color-stroke-default); stroke-width: 2.4; stroke-linecap: round; }
+.export-doc .doc-title { font: 600 7px var(--font-family, system-ui, sans-serif); fill: var(--color-text-primary); }
+.export-doc .doc-badge { fill: var(--color-brand-default); }
+.export-doc .doc-badge-text { font: 700 6px var(--font-family, system-ui, sans-serif); fill: var(--color-text-inverse); }
+.export-note { margin: 0; color: var(--color-text-secondary); font: var(--font-12-regular); text-align: center; }
+
+.field-error { color: var(--color-red-default); }
+
+/* switch: Safari keeps a native checkbox at its own small size whatever its insets say, so the
+ * invisible input covered only a corner of the track and clicks on the rest did nothing. Without
+ * the native look it fills the hit area as in the other browsers. */
+.switch input { -webkit-appearance: none; appearance: none; width: 100%; height: var(--min-target); }
+
+/* view tabs: centred, but they give way to the Tips button when the canvas is narrow or a language
+ * has long labels (a three-column grid: the side columns are equal until Tips needs more room) */
+.gen-canvas-top { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: var(--space-100); }
+.gen-canvas-top > .segmented { grid-column: 2; }
+.gen-canvas-top .gen-tips { position: static; grid-column: 3; justify-self: end; white-space: nowrap; }
+.gen-canvas-top > .segmented > button { white-space: nowrap; }
+/* on a very narrow canvas the Tips button keeps only its icon, so the tabs fit in every language */
+.gen-canvas { container-type: inline-size; }
+@container (max-width: 470px) { .gen-canvas-top .gen-tips-label { display: none; } }
+
+/* monument facades fill their card edge to edge, like a photo in the template */
+.thumb .thumb-card:has(> .thumb-scene) { padding: 0; overflow: hidden; }
+.thumb-card > .thumb-scene { display: block; border-radius: calc(var(--radius-large) - 1px); }
+
+/* the Painted switch floats on the 3D view, bottom right (the zoom cluster is bottom left) */
+.gen-canvas-paint {
+  position: absolute; inset-block-end: var(--gutter); inset-inline-end: var(--gutter); padding: 3px;
+  background: var(--color-bg-default); border: 1px solid var(--color-stroke-divider); border-radius: var(--radius-large); box-shadow: var(--shadow-100);
+}
+.gen-canvas-paint .segmented > button { white-space: nowrap; padding: 0 var(--space-150); }
+.gen-canvas-paint { display: flex; align-items: center; gap: 4px; }
+.gen-canvas-paint .btn-roll { white-space: nowrap; gap: 6px; }
+.gen-canvas-paint .btn-roll[aria-pressed="true"] { background: var(--color-bg-brand-subtle, #e8f0ff); border-color: var(--color-stroke-brand, #2366ff); }
+.paint-dots { display: inline-flex; margin-inline-end: 6px; }
+.paint-dots > i { width: 9px; height: 9px; border-radius: var(--radius-circle); box-shadow: 0 0 0 1.5px var(--color-bg-default); }
+.paint-dots > i + i { margin-inline-start: -3px; }
+
+/* the parts of the current assembly step: code, name, count */
+.step-parts { list-style: none; margin: 0; padding: 0 var(--space-200) var(--space-100); display: grid; gap: 2px; font: var(--font-12-regular); color: var(--color-text-secondary); }
+.step-parts > li { display: flex; align-items: baseline; gap: var(--space-75); min-width: 0; }
+.step-parts b { flex: none; min-width: 28px; font: var(--font-12-medium); color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.step-parts span { min-width: 0; overflow-wrap: anywhere; }
+.step-parts .step-qty { flex: none; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; }
+/* the same switch in the Material card: full width, the two looks as tags */
+.paint-row { padding: var(--space-50) var(--space-200) var(--space-100); }
+.paint-row .segmented { display: flex; width: 100%; }
+.paint-row .segmented > button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+
+/* code tags of the current assembly step on the 3D view (view3d/tags.ts) */
+.step-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.step-tag-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.step-tag-lines line { stroke: var(--color-text-tertiary); stroke-width: 1; }
+.step-tag-lines circle { fill: var(--color-text-secondary); }
+.step-tag-lines .hot { stroke: var(--color-blue-default); fill: var(--color-blue-default); stroke-width: 1.5; }
+.step-tag {
+  position: absolute; top: 0; left: 0; pointer-events: auto; cursor: pointer; user-select: none;
+  padding: 2px var(--space-75); border-radius: var(--radius-small); white-space: nowrap;
+  background: var(--color-bg-default); border: 1px solid var(--color-stroke-default); box-shadow: var(--shadow-100);
+  font: var(--font-12-medium); color: var(--color-text-primary); font-variant-numeric: tabular-nums;
+  transition: background-color var(--motion-fast) var(--motion-easing), color var(--motion-fast) var(--motion-easing), border-color var(--motion-fast) var(--motion-easing);
+}
+.step-tag.hot { background: var(--color-blue-default); border-color: var(--color-blue-default); color: var(--color-text-inverse); }
+
+/* ---------- Tips pictures (ui/TipsArt.tsx), in the dialog's media band ---------- */
+.tip-media { padding: 0; overflow: hidden; }
+.tip-art { display: block; width: 100%; height: 100%; font-family: var(--font-sans); }
+.tip-art text { font-size: 12px; font-weight: 600; fill: var(--color-text-secondary); }
+.tip-wood { fill: #e8d2ae; stroke: #b98f5e; stroke-width: 1.2; stroke-linejoin: round; }
+.tip-wood-top { fill: #f0dfc0; stroke: #b98f5e; stroke-width: 1.2; stroke-linejoin: round; }
+.tip-wood-side { fill: #d3b386; stroke: #b98f5e; stroke-width: 1.2; stroke-linejoin: round; }
+.tip-burn { fill: none; stroke: #c39a68; stroke-width: 1; }
+.tip-steel { fill: #8a9199; }
+/* 1 fit test */
+.tip-badge-loose text { fill: var(--color-warning-default); }
+.tip-badge-tight text { fill: var(--color-red-default); }
+.tip-badge-fit circle { fill: var(--color-green-default); }
+.tip-tick, .tip-done path { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tip-post-tight { transform: translateY(-12px); }
+.tip-post-loose { animation: tip-wobble 1.6s ease-in-out infinite; }
+.tip-post-tight { animation: tip-shake 1.6s ease-in-out infinite; }
+.tip-post-fit { animation: tip-drop 4s ease-in-out infinite; }
+.tip-badge-fit { animation: tip-show-late 4s ease-in-out infinite; }
+@keyframes tip-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@keyframes tip-shake { 0%, 100% { transform: translate(0, -12px); } 20%, 60% { transform: translate(-2.5px, -12px); } 40%, 80% { transform: translate(2.5px, -12px); } }
+@keyframes tip-drop { 0%, 15% { transform: translateY(-46px); } 45%, 85% { transform: translateY(0); } 100% { transform: translateY(-46px); } }
+@keyframes tip-show-late { 0%, 45% { opacity: 0; } 55%, 85% { opacity: 1; } 95%, 100% { opacity: 0; } }
+/* 2 thickness */
+.tip-jaw { transform: translateY(14px); animation: tip-measure 4s ease-in-out infinite; }
+@keyframes tip-measure { 0%, 20% { transform: translateY(-22px); } 50%, 85% { transform: translateY(14px); } 100% { transform: translateY(-22px); } }
+.tip-dim path { fill: none; stroke: var(--color-text-primary); stroke-width: 1.4; }
+.tip-art .tip-big { font-size: 20px; font-weight: 700; fill: var(--color-text-primary); }
+.tip-dim { animation: tip-pulse 4s ease-in-out infinite; }
+@keyframes tip-pulse { 0%, 45% { opacity: 0.35; } 55%, 85% { opacity: 1; } 100% { opacity: 0.35; } }
+.tip-soon rect { fill: none; stroke: var(--color-stroke-strong); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.tip-art .tip-soon text { fill: var(--color-text-tertiary); font-weight: 500; }
+.tip-clock circle, .tip-clock path { fill: none; stroke: var(--color-text-tertiary); stroke-width: 1.4; stroke-linecap: round; }
+/* 3 painted */
+.tip-paint-layer { opacity: 0; animation: tip-paint 6s ease-in-out infinite; }
+@keyframes tip-paint { 0%, 30% { opacity: 0; } 45%, 80% { opacity: 1; } 95%, 100% { opacity: 0; } }
+.tip-seg-wrap { display: flex; justify-content: center; }
+.tip-seg { align-items: center; }
+.tip-seg > span { display: inline-flex; align-items: center; height: 100%; padding: 0 var(--space-150); border-radius: var(--radius-small); font: var(--font-12-medium); color: var(--color-text-secondary); white-space: nowrap; }
+.tip-seg-a { background: var(--color-bg-segmented-active); color: var(--color-text-primary); box-shadow: var(--shadow-100); animation: tip-seg-a 6s ease-in-out infinite; }
+.tip-seg-b { animation: tip-seg-b 6s ease-in-out infinite; }
+@keyframes tip-seg-a { 0%, 33%, 92%, 100% { background: var(--color-bg-segmented-active); color: var(--color-text-primary); box-shadow: var(--shadow-100); } 40%, 85% { background: transparent; color: var(--color-text-secondary); box-shadow: none; } }
+@keyframes tip-seg-b { 0%, 33%, 92%, 100% { background: transparent; color: var(--color-text-secondary); box-shadow: none; } 40%, 85% { background: var(--color-bg-segmented-active); color: var(--color-text-primary); box-shadow: var(--shadow-100); } }
+/* 4 the Assembly steps as a manual: 9 s, step 1 / 2 / 3 a third each; still frame = step 2 */
+.tip4-card { margin: 0; padding-block-end: var(--space-50); box-shadow: var(--shadow-100); }
+.tip4-title { padding: var(--space-150) var(--space-200) var(--space-50); font: var(--font-12-medium); color: var(--color-text-primary); }
+.tip4-row { display: flex; align-items: center; gap: var(--space-100); padding: var(--space-50) var(--space-200) var(--space-100); font: var(--font-12-regular); color: var(--color-text-secondary); }
+.tip4-slider { position: relative; flex: 1; height: 3px; margin-inline: 4px; border-radius: 2px; background: var(--color-track-off, var(--color-stroke-default)); }
+.tip4-fill { position: absolute; inset-block: 0; left: 0; width: 50%; border-radius: 2px; background: var(--color-brand-default); animation: tip4-fill 9s step-end infinite; }
+.tip4-thumb { position: absolute; top: 50%; left: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--color-bg-default); box-shadow: 0 0 0 2px var(--color-brand-default); animation: tip4-thumb 9s step-end infinite; }
+@keyframes tip4-fill { 0% { width: 6px; } 33.3% { width: 50%; } 66.6% { width: calc(100% - 6px); } }
+@keyframes tip4-thumb { 0% { left: 6px; } 33.3% { left: 50%; } 66.6% { left: calc(100% - 6px); } }
+.tip4-count { position: relative; width: 34px; height: 16px; flex: none; }
+.tip4-count em { position: absolute; inset: 0; text-align: end; font-style: normal; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.tip4-lists { position: relative; min-height: 44px; }
+.tip4-lists > ul { position: absolute; inset-inline: 0; top: 0; }
+.tip4-s1, .tip4-s3 { opacity: 0; }
+.tip4-s1 { animation: tip4-s1 9s step-end infinite; }
+.tip4-s2 { animation: tip4-s2 9s step-end infinite; }
+.tip4-s3 { animation: tip4-s3 9s step-end infinite; }
+@keyframes tip4-s1 { 0% { opacity: 1; } 33.3% { opacity: 0; } }
+@keyframes tip4-s2 { 0% { opacity: 0; } 33.3% { opacity: 1; } 66.6% { opacity: 0; } }
+@keyframes tip4-s3 { 0% { opacity: 0; } 66.6% { opacity: 1; } }
+.tip4-walls { animation: tip4-walls 9s ease-out infinite; }
+.tip4-roof { opacity: 0; animation: tip4-roof 9s ease-out infinite; }
+@keyframes tip4-walls { 0%, 33.3% { opacity: 0; transform: translateY(-24px); } 40%, 100% { opacity: 1; transform: translateY(0); } }
+@keyframes tip4-roof { 0%, 66.6% { opacity: 0; transform: translateY(-24px); } 73%, 100% { opacity: 1; transform: translateY(0); } }
+.tip4-tags path { fill: none; stroke: var(--color-text-tertiary); stroke-width: 1.2; }
+.tip4-tags circle { fill: var(--color-text-secondary); }
+.tip4-tags rect { fill: var(--color-bg-default); stroke: var(--color-stroke-default); }
+.tip-art .tip4-tags text { fill: var(--color-text-primary); }
+/* the hover, halfway through step 2: tag B1, its line and its wall light up */
+.tip4-hot-tag rect { animation: tip4-hot-fill 9s step-end infinite; }
+.tip-art .tip4-hot-tag text { animation: tip4-hot-text 9s step-end infinite; }
+.tip4-hot-line path { animation: tip4-hot-stroke 9s step-end infinite; }
+.tip4-wall-hot { animation: tip4-hot-wall 9s step-end infinite; }
+.tip4-hot-code { animation: tip4-hot-code 9s step-end infinite; }
+@keyframes tip4-hot-fill { 0% { fill: var(--color-bg-default); stroke: var(--color-stroke-default); } 47% { fill: var(--color-blue-default); stroke: var(--color-blue-default); } 62% { fill: var(--color-bg-default); stroke: var(--color-stroke-default); } }
+@keyframes tip4-hot-text { 0% { fill: var(--color-text-primary); } 47% { fill: #fff; } 62% { fill: var(--color-text-primary); } }
+@keyframes tip4-hot-stroke { 0% { stroke: var(--color-text-tertiary); } 47% { stroke: var(--color-blue-default); } 62% { stroke: var(--color-text-tertiary); } }
+@keyframes tip4-hot-wall { 0% { fill: #e8d2ae; } 47% { fill: var(--color-blue-default); } 62% { fill: #e8d2ae; } }
+@keyframes tip4-hot-code { 0% { color: var(--color-text-primary); } 47% { color: var(--color-blue-default); } 62% { color: var(--color-text-primary); } }
+.tip4-cursor { fill: var(--color-text-primary); stroke: var(--color-bg-default); stroke-width: 1.2; opacity: 0; transform: translate(272px, 156px); animation: tip4-cursor 9s ease-in-out infinite; }
+@keyframes tip4-cursor { 0%, 38% { opacity: 0; transform: translate(330px, 230px); } 40% { opacity: 1; transform: translate(330px, 230px); } 46%, 60% { opacity: 1; transform: translate(272px, 156px); } 64%, 100% { opacity: 0; transform: translate(272px, 156px); } }
+/* 5 pick, export, build */
+.tip-scene-1, .tip-scene-2 { opacity: 0; }
+.tip-scene-1 { animation: tip-scene-a 9s ease-in-out infinite; }
+.tip-scene-2 { animation: tip-scene-b 9s ease-in-out infinite; }
+.tip-scene-3 { animation: tip-scene-c 9s ease-in-out infinite; }
+@keyframes tip-scene-a { 0%, 30% { opacity: 1; } 34%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tip-scene-b { 0%, 31% { opacity: 0; } 35%, 63% { opacity: 1; } 67%, 100% { opacity: 0; } }
+@keyframes tip-scene-c { 0%, 64% { opacity: 0; } 68%, 96% { opacity: 1; } 100% { opacity: 0; } }
+.tip-card { fill: var(--color-bg-default); stroke: var(--color-stroke-divider); stroke-width: 1.2; }
+.tip-card-pick { animation: tip-pick 9s ease-in-out infinite; }
+@keyframes tip-pick { 0%, 14% { stroke: var(--color-stroke-divider); stroke-width: 1.2; } 18%, 33% { stroke: var(--color-brand-default); stroke-width: 3; } 100% { stroke: var(--color-stroke-divider); } }
+.tip-mono { fill: #cdb38a; }
+.tip-cursor { fill: var(--color-text-primary); stroke: var(--color-bg-default); stroke-width: 1.2; transform: translate(296px, 96px); animation: tip-cursor 9s ease-in-out infinite; }
+@keyframes tip-cursor { 0% { transform: translate(380px, 210px); } 14%, 33% { transform: translate(296px, 96px); } 100% { transform: translate(296px, 96px); } }
+.tip-btn { fill: var(--color-brand-default); }
+.tip-art .tip-btn-label { fill: var(--color-text-inverse); font-size: 13px; }
+.tip-file-page { fill: var(--color-bg-default); stroke: var(--color-stroke-strong); stroke-width: 1.2; stroke-linejoin: round; }
+.tip-file-fold { fill: none; stroke: var(--color-stroke-strong); stroke-width: 1.2; }
+.tip-art .tip-file-kind { font-size: 10px; font-weight: 700; }
+.tip-art .tip-file-pdf { fill: var(--color-red-default); }
+.tip-file { transform: translate(var(--dx), 0); animation: tip-file 9s ease-out infinite; }
+.tip-file-2 { animation-delay: 0.15s; } .tip-file-3 { animation-delay: 0.3s; }
+@keyframes tip-file { 0%, 38% { opacity: 0; transform: translate(0, 90px) scale(0.6); } 48%, 63% { opacity: 1; transform: translate(var(--dx), 0) scale(1); } 100% { opacity: 1; transform: translate(var(--dx), 0); } }
+.tip-piece-1 { animation: tip-piece-1 9s ease-out infinite; }
+.tip-piece-2 { animation: tip-piece-2 9s ease-out infinite; }
+.tip-piece-3 { animation: tip-piece-3 9s ease-out infinite; }
+@keyframes tip-piece-1 { 0%, 67% { opacity: 0; transform: translateY(-30px); } 73%, 100% { opacity: 1; transform: translateY(0); } }
+@keyframes tip-piece-2 { 0%, 73% { opacity: 0; transform: translateY(-30px); } 79%, 100% { opacity: 1; transform: translateY(0); } }
+@keyframes tip-piece-3 { 0%, 79% { opacity: 0; transform: translateY(-30px); } 85%, 100% { opacity: 1; transform: translateY(0); } }
+.tip-done circle { fill: var(--color-green-default); }
+.tip-done { animation: tip-done 9s ease-out infinite; }
+@keyframes tip-done { 0%, 86% { opacity: 0; } 90%, 100% { opacity: 1; } }
+.tip-step { fill: var(--color-stroke-default); }
+.tip-step-1 { animation: tip-step-1 9s step-end infinite; }
+.tip-step-2 { animation: tip-step-2 9s step-end infinite; }
+.tip-step-3 { fill: var(--color-text-primary); animation: tip-step-3 9s step-end infinite; }
+@keyframes tip-step-1 { 0% { fill: var(--color-text-primary); } 33% { fill: var(--color-stroke-default); } }
+@keyframes tip-step-2 { 0% { fill: var(--color-stroke-default); } 33% { fill: var(--color-text-primary); } 66% { fill: var(--color-stroke-default); } }
+@keyframes tip-step-3 { 0% { fill: var(--color-stroke-default); } 66% { fill: var(--color-text-primary); } }
+/* reduced motion: every picture rests on a still frame that says the same */
+@media (prefers-reduced-motion: reduce) {
+  .tip-art * { animation: none !important; }
+}
