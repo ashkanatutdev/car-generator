@@ -279,6 +279,7 @@ export class Body {
    * ends, only where free(a) holds, spread as evenly as the free stretches allow.
    */
   pick(len: number, w: number, n: number, free: (a: number) => boolean, end = 2) {
+    if (!Number.isFinite(len)) return [];
     const lo = end + w / 2, hi = len - end - w / 2;
     if (hi < lo) return [];
     const cand: number[] = [];
@@ -620,6 +621,7 @@ export class Body {
     const fr = face === 'front' ? frame([xb - t / 2, -Wi / 2, 0], [0, 1, 0], [0, 0, 1]) : frame([xb + t / 2, Wi / 2, 0], [0, -1, 0], [0, 0, 1]);
     const ly = (y: number) => (face === 'front' ? y + Wi / 2 : Wi / 2 - y);
     let outline: Poly;
+    if (typeof top === 'number' && !Number.isFinite(top)) { this.kit.warnings.push(`${code}: nothing above to fit under`); top = z0 + 8; }
     if (typeof top === 'number') outline = rect(0, z0, Wi, top);
     else {
       const edge = top.map(([y, z]): Pt => [Math.min(Wi, Math.max(0, ly(y))), z]).sort((a, b) => a[0] - b[0]);

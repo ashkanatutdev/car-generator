@@ -55,6 +55,8 @@ function faceArt(style: WheelStyle, r: number, sq: number, capR = 0): { back: Wh
   const room = rim - 1.2 - hub; // radial room for openings
   const spokes = (n: number, sw: number, r0: number, r1: number, rot = 0) => {
     const out: Poly[] = [];
+    // the openings start where the gap between two spokes is wide enough to cut
+    r0 = Math.max(r0, (n * (sw + 1.6)) / (2 * Math.PI));
     for (let i = 0; i < n; i++) {
       const a0 = rot + (i / n) * Math.PI * 2, a1 = rot + ((i + 1) / n) * Math.PI * 2;
       const p = pocket(r0, r1, a0, a1, sw);
